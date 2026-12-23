@@ -8,6 +8,10 @@ Backpack Clone is a web-based wallet application that allows you to manage multi
 2. **Import Wallet:** Import existing Solana wallets using a mnemonic seed phrase.
 3. **View Wallet Balance:** Check the balance of your Solana wallets.
 4. **Fetch Exchange Rate:** Get real-time SOL/USD exchange rates from Kraken.
+5. **Send SOL (devnet):** Send SOL to another address. The address and amount are validated, a confirm screen shows the amount, recipient and network fee, and a link opens the transaction in Solana Explorer.
+6. **Recent Activity:** See the latest transactions for the selected wallet, with direction, amount and status.
+
+Run the unit tests with `npm test`.
 
 ## Libraries Used
 
