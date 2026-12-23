@@ -62,6 +62,42 @@ jobs:
           && startsWith(github.event.comment.body, '/open-code-review'))
       )
     steps:
+      # Visible feedback: the review runs in the background, so tell people it started.
+      # A comment-triggered run has no check on the PR, so react to the comment as well.
+      # Only values from the event context are used here, never untrusted text in the script.
+      - name: Announce review started
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const marker = '<!-- ocr-review-status -->';
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = `${marker}\n**AI code review started.** It usually takes a few minutes. [Watch the run](${runUrl}).`;
+
+            if (context.eventName === 'issue_comment') {
+              await github.rest.reactions.createForIssueComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: context.payload.comment.id,
+                content: 'eyes',
+              });
+            }
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find(c => c.user.type === 'Bot' && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner, repo: context.repo.repo, comment_id: existing.id, body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number, body,
+              });
+            }
+
       # Comment-triggered runs have no pull_request payload, so look up the PR's refs.
       - name: Get PR context
         id: pr-context
@@ -85,6 +121,7 @@ jobs:
       # continue-on-error keeps the check green if the LLM errors or rate-limits;
       # the action fails the job on a CLI error by default, which we don't want here.
       - name: Run Open Code Review
+        id: ocr
         continue-on-error: true
         uses: alibaba/open-code-review@b4f617a60f22ba6f158e41b7a3884681cac18ce0 # v1.15.0
         with:
@@ -102,3 +139,36 @@ jobs:
           # Only set for comment-triggered runs; the action reads the event for PR events.
           base_ref: ${{ steps.pr-context.outputs.base_ref }}
           head_sha: ${{ steps.pr-context.outputs.head_sha }}
+
+      # continue-on-error keeps the check green even when the review failed, so say what happened.
+      # Skipped when the run was cancelled: the run that replaced it owns the status comment.
+      - name: Report review result
+        if: ${{ !cancelled() }}
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          OCR_OUTCOME: ${{ steps.ocr.outcome }}
+        with:
+          script: |
+            const marker = '<!-- ocr-review-status -->';
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const messages = {
+              success: `**AI code review finished.** Findings are in the inline comments and the Open Code Review summary on this PR. [Run log](${runUrl})`,
+              failure: `**AI code review did not complete.** No review was posted. The check stays green on purpose, so this never blocks a merge. Open the [run log](${runUrl}) to see why. Common causes: a missing or wrong API key, a model name that does not exist, or a rate limit.`,
+            };
+            const body = `${marker}\n${messages[process.env.OCR_OUTCOME] ?? `**AI code review did not run.** See the [run log](${runUrl}).`}`;
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find(c => c.user.type === 'Bot' && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner, repo: context.repo.repo, comment_id: existing.id, body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number, body,
+              });
+            }
