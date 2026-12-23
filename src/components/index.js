@@ -6,6 +6,7 @@ import SeedGenerator from "./SeedGenerator";
 import WalletMainScreen from "./WalletMainScreen";
 import WalletPopUp from './WalletPopUp'
 import Importwallet from "./ImportWallet";
+import SendScreen from "./SendScreen";
 
 
-export {AllSet,CreatePass,RecoveryWarming,SeedGenerator,WalletMainScreen,MainScreen,WalletPopUp,Importwallet}
+export {AllSet,CreatePass,RecoveryWarming,SeedGenerator,WalletMainScreen,MainScreen,WalletPopUp,Importwallet,SendScreen}

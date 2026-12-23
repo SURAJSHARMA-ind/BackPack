@@ -9,6 +9,7 @@ import { useNavigate} from 'react-router-dom';
 import QRCodeGenerator from './QRCodeGenerator';
 import { RxCross2 } from 'react-icons/rx';
 import { useSpring, animated } from '@react-spring/web'
+import TransactionHistory from './TransactionHistory';
 
 const apiKey = import.meta.env.VITE_API_KEY;
 
@@ -166,7 +167,7 @@ function MainScreen() {
         </div>
 
 
-        <div className='flex flex-col items-center'>
+        <div onClick={() => navigate('/send')} className='flex flex-col items-center'>
           <FaArrowUp className='bg-neutral-800 cursor-pointer rounded-full p-3 w-10 h-10 text-blue-400' />
           <p className='font-thin text-sm text cursor-pointer text-gray-300'>Send</p>
         </div>
@@ -191,6 +192,8 @@ function MainScreen() {
           <h1 className='text-green-300'>{percentVariation.toFixed(1)}%</h1>
         </div>
       </div>
+
+      <TransactionHistory address={publicKey} />
 
       <animated.div style={qrModalAnimation} className={` ${!qrisVisibe ? 'hidden' : ' transition-all'}  bg-black w-full  fixed`}>
         <div className="flex flex-row w-[54%] justify-between">
