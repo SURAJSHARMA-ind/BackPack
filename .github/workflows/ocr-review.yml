@@ -5,7 +5,9 @@ name: AI code review (Open Code Review)
 #
 # Configure in GitHub: Settings > Secrets and variables > Actions
 #   Secret    OCR_LLM_AUTH_TOKEN      your NVIDIA API key (nvapi-...)
-#   Variable  OCR_LLM_MODEL           NVIDIA model id, e.g. meta/llama-3.3-70b-instruct
+#   Variable  OCR_LLM_MODEL           NVIDIA model id, e.g. qwen/qwen4-35b-a3b
+#                                     (list: https://integrate.api.nvidia.com/v1/models; NVIDIA retires
+#                                     models, and a retired one fails with HTTP 410)
 #   Variable  OCR_LLM_URL             optional, default https://integrate.api.nvidia.com/v1/chat/completions
 #   Variable  OCR_LLM_USE_ANTHROPIC   optional, 'false' (default) = OpenAI-compatible, 'true' = Anthropic
 #   Variable  OCR_MAX_TOKENS_BUDGET   optional token cap per review, default 300000
@@ -128,7 +130,7 @@ jobs:
           ocr_version: '1.15.0'
           llm_url: ${{ vars.OCR_LLM_URL || 'https://integrate.api.nvidia.com/v1/chat/completions' }}
           llm_auth_token: ${{ secrets.OCR_LLM_AUTH_TOKEN }}
-          llm_model: ${{ vars.OCR_LLM_MODEL || 'meta/llama-3.3-70b-instruct' }}
+          llm_model: ${{ vars.OCR_LLM_MODEL || 'qwen/qwen4-35b-a3b' }}
           # An empty value selects Anthropic, so default to 'false' explicitly.
           llm_use_anthropic: ${{ vars.OCR_LLM_USE_ANTHROPIC || 'false' }}
           # The action's default extra_body disables "thinking" with a field NVIDIA's
@@ -153,7 +155,7 @@ jobs:
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const messages = {
               success: `**AI code review finished.** Findings are in the inline comments and the Open Code Review summary on this PR. [Run log](${runUrl})`,
-              failure: `**AI code review did not complete.** No review was posted. The check stays green on purpose, so this never blocks a merge. Open the [run log](${runUrl}) to see why. Common causes: a missing or wrong API key, a model name that does not exist, or a rate limit.`,
+              failure: `**AI code review did not complete.** No review was posted. The check stays green on purpose, so this never blocks a merge. Open the [run log](${runUrl}) to see why. Common causes: a missing or wrong API key, a model name that does not exist or that the provider has retired (HTTP 410), or a rate limit.`,
             };
             const body = `${marker}\n${messages[process.env.OCR_OUTCOME] ?? `**AI code review did not run.** See the [run log](${runUrl}).`}`;
 
