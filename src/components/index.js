@@ -7,6 +7,7 @@ import WalletMainScreen from "./WalletMainScreen";
 import WalletPopUp from './WalletPopUp'
 import Importwallet from "./ImportWallet";
 import SendScreen from "./SendScreen";
+import PortfolioScreen from "./portfolio/PortfolioScreen";
 
 
-export {AllSet,CreatePass,RecoveryWarming,SeedGenerator,WalletMainScreen,MainScreen,WalletPopUp,Importwallet,SendScreen}
+export {AllSet,CreatePass,RecoveryWarming,SeedGenerator,WalletMainScreen,MainScreen,WalletPopUp,Importwallet,SendScreen,PortfolioScreen}
